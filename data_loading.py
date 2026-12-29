@@ -3,7 +3,7 @@ import numpy as np
 import torch
 import logging
 import itertools
-from data_util import GraphData, HeteroData, z_norm, create_hetero_obj
+from data_util import GraphData, HeteroData, z_norm, create_hetero_obj, PAYMENT_FORMAT_COL
 
 def get_data(args, data_config):
     '''Loads the AML transaction data.
@@ -129,7 +129,7 @@ def get_data(args, data_config):
         normed = z_norm(raw, ref)
         normed[:, :1] = z_norm(raw[:, :1])
         if args.model == 'rgcn':
-            normed[:, -1] = raw[:, -1]
+            normed[:, PAYMENT_FORMAT_COL] = raw[:, PAYMENT_FORMAT_COL]
         data.edge_attr = normed
 
     #Create heterogenous if reverese MP is enabled
