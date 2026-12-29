@@ -6,6 +6,7 @@ from torch_geometric.data import Data, HeteroData
 from torch_geometric.loader import LinkNeighborLoader
 from sklearn.metrics import f1_score, precision_score, recall_score
 import json
+from util import get_main_days
 
 class AddEgoIds(BaseTransform):
     r"""Add IDs to the centre nodes of the batch.
@@ -125,12 +126,17 @@ def get_loaders(tr_data, val_data, te_data, tr_inds, val_inds, te_inds, transfor
         
     return tr_loader, val_loader, te_loader
 
-def compute_metrics(ground_truth, pred):
-    '''Computes the scores of the minority (illicit) class.'''
+def compute_metrics(ground_truth, pred, times, args):
+    '''
+    Computes the scores of the minority (illicit) class.
+    f1_main ignores the transactions after the regular simulation period, most of which are illicit.
+    '''
+    main = times < get_main_days(args) * 24 * 3600
     return {
         'f1': f1_score(ground_truth, pred),
         'precision': precision_score(ground_truth, pred, zero_division=0),
-        'recall': recall_score(ground_truth, pred)
+        'recall': recall_score(ground_truth, pred),
+        'f1_main': f1_score(ground_truth[main], pred[main])
     }
 
 @torch.no_grad()
@@ -139,8 +145,10 @@ def evaluate_homo(loader, inds, model, data, device, args):
     model.eval()
     preds = []
     ground_truths = []
+    times = []
     for batch in tqdm.tqdm(loader, disable=not args.tqdm):
         mask = attach_seed_edges(batch, data, inds)
+        times.append(data.timestamps[batch.edge_id[mask]])
 
         with torch.no_grad():
             batch.to(device)
@@ -151,8 +159,9 @@ def evaluate_homo(loader, inds, model, data, device, args):
             ground_truths.append(batch.y[mask])
     pred = torch.cat(preds, dim=0).cpu().numpy()
     ground_truth = torch.cat(ground_truths, dim=0).cpu().numpy()
+    times = torch.cat(times, dim=0).numpy()
 
-    return compute_metrics(ground_truth, pred)
+    return compute_metrics(ground_truth, pred, times, args)
 
 @torch.no_grad()
 def evaluate_hetero(loader, inds, model, data, device, args):
@@ -160,8 +169,10 @@ def evaluate_hetero(loader, inds, model, data, device, args):
     model.eval()
     preds = []
     ground_truths = []
+    times = []
     for batch in tqdm.tqdm(loader, disable=not args.tqdm):
         mask = attach_seed_edges(batch, data, inds)
+        times.append(data.timestamps[batch['node', 'to', 'node'].edge_id[mask]])
 
         with torch.no_grad():
             batch.to(device)
@@ -173,8 +184,9 @@ def evaluate_hetero(loader, inds, model, data, device, args):
             ground_truths.append(batch['node', 'to', 'node'].y[mask])
     pred = torch.cat(preds, dim=0).cpu().numpy()
     ground_truth = torch.cat(ground_truths, dim=0).cpu().numpy()
+    times = torch.cat(times, dim=0).numpy()
 
-    return compute_metrics(ground_truth, pred)
+    return compute_metrics(ground_truth, pred, times, args)
 
 def save_model(model, optimizer, epoch, args, data_config):
     # Save the model in a dictionary
