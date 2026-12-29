@@ -46,7 +46,22 @@ def create_parser():
     parser.add_argument("--finetune", action='store_true', help="Fine-tune a model. Note that args.unique_name needs to point to the pre-trained model.")
     parser.add_argument("--inference", action='store_true', help="Load a trained model and only do AML inference with it. args.unique name needs to point to the trained model.")
 
+    #Evaluation
+    parser.add_argument("--main_days", default=None, type=int, help="Length of the regular simulation period in days. Later transactions are excluded from f1_main. Chosen from the dataset name by default.")
+
     return parser
+
+#Days spanned by the datasets according to Table 4 of Altman et al. (NeurIPS 2023)
+MAIN_DAYS = {'Small': 10, 'Medium': 16, 'Large': 97}
+
+def get_main_days(args):
+    '''Returns the length of the regular simulation period in days.'''
+    if args.main_days is not None:
+        return args.main_days
+    for name, days in MAIN_DAYS.items():
+        if args.data.startswith(name):
+            return days
+    raise ValueError(f"Unknown dataset '{args.data}'. Please set --main_days.")
 
 def set_seed(seed: int = 0) -> None:
     np.random.seed(seed)

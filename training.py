@@ -43,16 +43,19 @@ def train_homo(tr_loader, val_loader, te_loader, tr_inds, val_inds, te_inds, mod
 
         #evaluate
         val_f1 = evaluate_homo(val_loader, val_inds, model, val_data, device, args)['f1']
-        te_f1 = evaluate_homo(te_loader, te_inds, model, te_data, device, args)['f1']
+        te_res = evaluate_homo(te_loader, te_inds, model, te_data, device, args)
+        te_f1, te_f1_main = te_res['f1'], te_res['f1_main']
 
         wandb.log({"f1/validation": val_f1}, step=epoch)
         wandb.log({"f1/test": te_f1}, step=epoch)
+        wandb.log({"f1_main/test": te_f1_main}, step=epoch)
         logging.info(f'Validation F1: {val_f1:.4f}')
         logging.info(f'Test F1: {te_f1:.4f}')
+        logging.info(f'Test F1 (main period): {te_f1_main:.4f}')
 
         if val_f1 > best_val_f1:
             best_val_f1 = val_f1
-            wandb.log({"best_test_f1": te_f1}, step=epoch)
+            wandb.log({"best_test_f1": te_f1, "best_test_f1_main": te_f1_main}, step=epoch)
             if args.save_model:
                 save_model(model, optimizer, epoch, args, data_config)
     
@@ -93,16 +96,19 @@ def train_hetero(tr_loader, val_loader, te_loader, tr_inds, val_inds, te_inds, m
 
         #evaluate
         val_f1 = evaluate_hetero(val_loader, val_inds, model, val_data, device, args)['f1']
-        te_f1 = evaluate_hetero(te_loader, te_inds, model, te_data, device, args)['f1']
+        te_res = evaluate_hetero(te_loader, te_inds, model, te_data, device, args)
+        te_f1, te_f1_main = te_res['f1'], te_res['f1_main']
 
         wandb.log({"f1/validation": val_f1}, step=epoch)
         wandb.log({"f1/test": te_f1}, step=epoch)
+        wandb.log({"f1_main/test": te_f1_main}, step=epoch)
         logging.info(f'Validation F1: {val_f1:.4f}')
         logging.info(f'Test F1: {te_f1:.4f}')
+        logging.info(f'Test F1 (main period): {te_f1_main:.4f}')
 
         if val_f1 > best_val_f1:
             best_val_f1 = val_f1
-            wandb.log({"best_test_f1": te_f1}, step=epoch)
+            wandb.log({"best_test_f1": te_f1, "best_test_f1_main": te_f1_main}, step=epoch)
             if args.save_model:
                 save_model(model, optimizer, epoch, args, data_config)
         
