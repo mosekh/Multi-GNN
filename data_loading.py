@@ -121,10 +121,16 @@ def get_data(args, data_config):
     
     #Normalize data
     tr_data.x = val_data.x = te_data.x = z_norm(tr_data.x)
-    if not args.model == 'rgcn':
-        tr_data.edge_attr, val_data.edge_attr, te_data.edge_attr = z_norm(tr_data.edge_attr), z_norm(val_data.edge_attr), z_norm(te_data.edge_attr)
-    else:
-        tr_data.edge_attr[:, :-1], val_data.edge_attr[:, :-1], te_data.edge_attr[:, :-1] = z_norm(tr_data.edge_attr[:, :-1]), z_norm(val_data.edge_attr[:, :-1]), z_norm(te_data.edge_attr[:, :-1])
+    #Use the statistics of the training data for all splits. The timestamp (column 0) is the exception: validation and
+    #test transactions are always later than the training data, so its scale is computed per graph to avoid extrapolation.
+    ref = tr_data.edge_attr.clone()
+    for data in [tr_data, val_data, te_data]:
+        raw = data.edge_attr
+        normed = z_norm(raw, ref)
+        normed[:, :1] = z_norm(raw[:, :1])
+        if args.model == 'rgcn':
+            normed[:, -1] = raw[:, -1]
+        data.edge_attr = normed
 
     #Create heterogenous if reverese MP is enabled
     #TODO: if I observe wierd behaviour, maybe add .detach.clone() to all torch tensors, but I don't think they're attached to any computation graph just yet
