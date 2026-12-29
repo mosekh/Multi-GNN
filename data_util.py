@@ -133,10 +133,12 @@ class HeteroGraphData(HeteroData):
         self['node', 'rev_to', 'node'].edge_attr = torch.cat([self['node', 'rev_to', 'node'].edge_attr, out_tds], dim=1)
         return self
     
-def z_norm(data):
-    std = data.std(0).unsqueeze(0)
+def z_norm(data, ref=None):
+    '''Standardizes data with the mean and standard deviation of ref (by default data itself).'''
+    ref = data if ref is None else ref
+    std = ref.std(0).unsqueeze(0)
     std = torch.where(std == 0, torch.tensor(1, dtype=torch.float32).cpu(), std)
-    return (data - data.mean(0).unsqueeze(0)) / std
+    return (data - ref.mean(0).unsqueeze(0)) / std
 
 def create_hetero_obj(x,  y,  edge_index,  edge_attr, timestamps, args):
     '''Creates a heterogenous graph object for reverse message passing'''
