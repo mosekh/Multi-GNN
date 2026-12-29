@@ -10,6 +10,9 @@ def main():
     parser = create_parser()
     args = parser.parse_args()
 
+    if (args.save_model or args.finetune or args.inference) and not args.unique_name:
+        parser.error("--unique_name NAME is required for --save_model, --finetune and --inference")
+
     with open('data_config.json', 'r') as config_file:
         data_config = json.load(config_file)
 
