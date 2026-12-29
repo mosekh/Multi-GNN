@@ -11,7 +11,7 @@ import logging
 
 def train_homo(tr_loader, val_loader, te_loader, tr_inds, val_inds, te_inds, model, optimizer, loss_fn, args, config, device, val_data, te_data, data_config):
     #training
-    best_val_f1 = 0
+    best_val_f1 = -1
     for epoch in range(config.epochs):
         model.train()
         total_loss = total_examples = 0
@@ -50,9 +50,7 @@ def train_homo(tr_loader, val_loader, te_loader, tr_inds, val_inds, te_inds, mod
         logging.info(f'Validation F1: {val_f1:.4f}')
         logging.info(f'Test F1: {te_f1:.4f}')
 
-        if epoch == 0:
-            wandb.log({"best_test_f1": te_f1}, step=epoch)
-        elif val_f1 > best_val_f1:
+        if val_f1 > best_val_f1:
             best_val_f1 = val_f1
             wandb.log({"best_test_f1": te_f1}, step=epoch)
             if args.save_model:
@@ -62,7 +60,7 @@ def train_homo(tr_loader, val_loader, te_loader, tr_inds, val_inds, te_inds, mod
 
 def train_hetero(tr_loader, val_loader, te_loader, tr_inds, val_inds, te_inds, model, optimizer, loss_fn, args, config, device, val_data, te_data, data_config):
     #training
-    best_val_f1 = 0
+    best_val_f1 = -1
     for epoch in range(config.epochs):
         model.train()
         total_loss = total_examples = 0
@@ -102,9 +100,7 @@ def train_hetero(tr_loader, val_loader, te_loader, tr_inds, val_inds, te_inds, m
         logging.info(f'Validation F1: {val_f1:.4f}')
         logging.info(f'Test F1: {te_f1:.4f}')
 
-        if epoch == 0:
-            wandb.log({"best_test_f1": te_f1}, step=epoch)
-        elif val_f1 > best_val_f1:
+        if val_f1 > best_val_f1:
             best_val_f1 = val_f1
             wandb.log({"best_test_f1": te_f1}, step=epoch)
             if args.save_model:
