@@ -58,12 +58,6 @@ def infer_gnn(tr_data, val_data, te_data, tr_inds, val_inds, te_inds, args, data
     if args.reverse_mp:
         model = to_hetero(model, te_data.metadata(), aggr='mean')
     
-    if not (args.avg_tps or args.finetune):
-        command = " ".join(sys.argv)
-        name = ""
-        name = '-'.join(name.split('-')[3:])
-        args.unique_name = name
-
     logging.info("=> loading model checkpoint")
     checkpoint = torch.load(f'{data_config["paths"]["model_to_load"]}/checkpoint_{args.unique_name}.tar')
     start_epoch = checkpoint['epoch']
@@ -73,8 +67,12 @@ def infer_gnn(tr_data, val_data, te_data, tr_inds, val_inds, te_inds, args, data
     logging.info("=> loaded checkpoint (epoch {})".format(start_epoch))
 
     if not args.reverse_mp:
-        te_f1, te_prec, te_rec = evaluate_homo(te_loader, te_inds, model, te_data, device, args, precrec=True)
+        te_res = evaluate_homo(te_loader, te_inds, model, te_data, device, args)
     else:
-        te_f1, te_prec, te_rec = evaluate_hetero(te_loader, te_inds, model, te_data, device, args, precrec=True)
+        te_res = evaluate_hetero(te_loader, te_inds, model, te_data, device, args)
+
+    for name, value in te_res.items():
+        wandb.log({f"{name}/test": value})
+        logging.info(f'Test {name}: {value:.4f}')
 
     wandb.finish()
