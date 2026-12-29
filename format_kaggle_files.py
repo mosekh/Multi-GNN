@@ -16,8 +16,13 @@ outPath = os.path.dirname(inPath) + "/formatted_transactions.csv"
 
 raw = dt.fread(inPath, columns = dt.str32)
 
-currency = dict()
-paymentFormat = dict()
+#Fixed ids, so that a category has the same id in every dataset (needed for transfer learning)
+CURRENCIES = ['Australian Dollar', 'Bitcoin', 'Brazil Real', 'Canadian Dollar', 'Euro', 'Mexican Peso', 'Ruble', 'Rupee',
+              'Saudi Riyal', 'Shekel', 'Swiss Franc', 'UK Pound', 'US Dollar', 'Yen', 'Yuan']
+PAYMENT_FORMATS = ['ACH', 'Bitcoin', 'Cash', 'Cheque', 'Credit Card', 'Reinvestment', 'Wire']
+
+currency = {name: i for i, name in enumerate(CURRENCIES)}
+paymentFormat = {name: i for i, name in enumerate(PAYMENT_FORMATS)}
 bankAcc = dict()
 account = dict()
 
@@ -28,6 +33,11 @@ def get_dict_val(name, collection):
         val = len(collection)
         collection[name] = val
     return val
+
+def get_fixed_id(name, collection):
+    if name not in collection:
+        sys.exit(f"Unknown category '{name}'. Please add it to the end of the list in format_kaggle_files.py.")
+    return collection[name]
 
 header = "EdgeID,from_id,to_id,Timestamp,\
 Amount Sent,Sent Currency,Amount Received,Received Currency,\
@@ -52,10 +62,10 @@ with open(outPath, 'w') as writer:
 
         ts = ts - firstTs
 
-        cur1 = get_dict_val(raw[i,"Receiving Currency"], currency)
-        cur2 = get_dict_val(raw[i,"Payment Currency"], currency)
+        cur1 = get_fixed_id(raw[i,"Receiving Currency"], currency)
+        cur2 = get_fixed_id(raw[i,"Payment Currency"], currency)
 
-        fmt = get_dict_val(raw[i,"Payment Format"], paymentFormat)
+        fmt = get_fixed_id(raw[i,"Payment Format"], paymentFormat)
 
         fromAccIdStr = raw[i,"From Bank"] + raw[i,2]
         fromId = get_dict_val(fromAccIdStr, account)
