@@ -1,7 +1,7 @@
 import torch
 import tqdm
 from sklearn.metrics import f1_score
-from train_util import AddEgoIds, extract_param, add_arange_ids, get_loaders, evaluate_homo, evaluate_hetero, save_model, load_model
+from train_util import AddEgoIds, extract_param, add_arange_ids, attach_seed_edges, get_loaders, evaluate_homo, evaluate_hetero, save_model, load_model
 from models import GINe, PNA, GATe, RGCN
 from torch_geometric.data import Data, HeteroData
 from torch_geometric.nn import to_hetero, summary
@@ -19,11 +19,7 @@ def train_homo(tr_loader, val_loader, te_loader, tr_inds, val_inds, te_inds, mod
         ground_truths = []
         for batch in tqdm.tqdm(tr_loader, disable=not args.tqdm):
             optimizer.zero_grad()
-            #select the seed edges from which the batch was created
-            inds = tr_inds.detach().cpu()
-            batch_edge_inds = inds[batch.input_id.detach().cpu()]
-            batch_edge_ids = tr_loader.data.edge_id[batch_edge_inds]
-            mask = torch.isin(batch.edge_id, batch_edge_ids)
+            mask = attach_seed_edges(batch, tr_loader.data, tr_inds)
 
             batch.to(device)
             out = model(batch.x, batch.edge_index, batch.edge_attr)
@@ -74,11 +70,7 @@ def train_hetero(tr_loader, val_loader, te_loader, tr_inds, val_inds, te_inds, m
         ground_truths = []
         for batch in tqdm.tqdm(tr_loader, disable=not args.tqdm):
             optimizer.zero_grad()
-            #select the seed edges from which the batch was created
-            inds = tr_inds.detach().cpu()
-            batch_edge_inds = inds[batch['node', 'to', 'node'].input_id.detach().cpu()]
-            batch_edge_ids = tr_loader.data['node', 'to', 'node'].edge_id[batch_edge_inds]
-            mask = torch.isin(batch['node', 'to', 'node'].edge_id, batch_edge_ids)
+            mask = attach_seed_edges(batch, tr_loader.data, tr_inds)
 
             batch.to(device)
             out = model(batch.x_dict, batch.edge_index_dict, batch.edge_attr_dict)
