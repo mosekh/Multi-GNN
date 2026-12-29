@@ -3,6 +3,9 @@ from torch_geometric.data import Data, HeteroData
 from torch_geometric.typing import OptTensor
 import numpy as np
 
+#Position of the payment format in the edge features (used as the edge type by RGCN)
+PAYMENT_FORMAT_COL = 3
+
 def to_adj_nodes_with_times(data):
     num_nodes = data.num_nodes
     timestamps = torch.zeros((data.edge_index.shape[1], 1)) if data.timestamps is None else data.timestamps.reshape((-1,1))

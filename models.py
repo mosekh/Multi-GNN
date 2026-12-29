@@ -3,6 +3,7 @@ from torch_geometric.nn import GINEConv, BatchNorm, Linear, GATConv, PNAConv, RG
 import torch.nn.functional as F
 import torch
 import logging
+from data_util import PAYMENT_FORMAT_COL
 
 class GINe(torch.nn.Module):
     def __init__(self, num_features, num_gnn_layers, n_classes=2, 
@@ -216,7 +217,7 @@ class RGCN(nn.Module):
                 m.reset_parameters()
 
     def forward(self, x, edge_index, edge_attr):
-        edge_type = edge_attr[:, -1].long()
+        edge_type = edge_attr[:, PAYMENT_FORMAT_COL].long()
         #edge_attr = edge_attr[:, :-1]
         src, dst = edge_index
 
