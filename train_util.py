@@ -4,7 +4,7 @@ from torch_geometric.transforms import BaseTransform
 from typing import Union
 from torch_geometric.data import Data, HeteroData
 from torch_geometric.loader import LinkNeighborLoader
-from sklearn.metrics import f1_score
+from sklearn.metrics import f1_score, precision_score, recall_score
 import json
 
 class AddEgoIds(BaseTransform):
@@ -125,6 +125,14 @@ def get_loaders(tr_data, val_data, te_data, tr_inds, val_inds, te_inds, transfor
         
     return tr_loader, val_loader, te_loader
 
+def compute_metrics(ground_truth, pred):
+    '''Computes the scores of the minority (illicit) class.'''
+    return {
+        'f1': f1_score(ground_truth, pred),
+        'precision': precision_score(ground_truth, pred, zero_division=0),
+        'recall': recall_score(ground_truth, pred)
+    }
+
 @torch.no_grad()
 def evaluate_homo(loader, inds, model, data, device, args):
     '''Evaluates the model performane for homogenous graph data.'''
@@ -143,9 +151,8 @@ def evaluate_homo(loader, inds, model, data, device, args):
             ground_truths.append(batch.y[mask])
     pred = torch.cat(preds, dim=0).cpu().numpy()
     ground_truth = torch.cat(ground_truths, dim=0).cpu().numpy()
-    f1 = f1_score(ground_truth, pred)
 
-    return f1
+    return compute_metrics(ground_truth, pred)
 
 @torch.no_grad()
 def evaluate_hetero(loader, inds, model, data, device, args):
@@ -166,9 +173,8 @@ def evaluate_hetero(loader, inds, model, data, device, args):
             ground_truths.append(batch['node', 'to', 'node'].y[mask])
     pred = torch.cat(preds, dim=0).cpu().numpy()
     ground_truth = torch.cat(ground_truths, dim=0).cpu().numpy()
-    f1 = f1_score(ground_truth, pred)
 
-    return f1
+    return compute_metrics(ground_truth, pred)
 
 def save_model(model, optimizer, epoch, args, data_config):
     # Save the model in a dictionary
