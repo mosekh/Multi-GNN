@@ -48,18 +48,15 @@ def extract_param(parameter_name: str, args) -> float:
 
 def add_arange_ids(data_list):
     '''
-    Add the index as an id to the edge features to find seed edges in training, validation and testing.
+    Store the index of each transaction as an integer id to find seed edges in training, validation and testing.
+    The ids are kept separate from the float32 edge features, which cannot represent integers above 2^24 exactly.
 
     Args:
     - data_list (str): List of tr_data, val_data and te_data.
     '''
     for data in data_list:
-        if isinstance(data, HeteroData):
-            data['node', 'to', 'node'].edge_attr = torch.cat([torch.arange(data['node', 'to', 'node'].edge_attr.shape[0]).view(-1, 1), data['node', 'to', 'node'].edge_attr], dim=1)
-            offset = data['node', 'to', 'node'].edge_attr.shape[0]
-            data['node', 'rev_to', 'node'].edge_attr = torch.cat([torch.arange(offset, data['node', 'rev_to', 'node'].edge_attr.shape[0] + offset).view(-1, 1), data['node', 'rev_to', 'node'].edge_attr], dim=1)
-        else:
-            data.edge_attr = torch.cat([torch.arange(data.edge_attr.shape[0]).view(-1, 1), data.edge_attr], dim=1)
+        store = data['node', 'to', 'node'] if isinstance(data, HeteroData) else data
+        store.edge_id = torch.arange(store.edge_index.shape[1])
 
 def get_loaders(tr_data, val_data, te_data, tr_inds, val_inds, te_inds, transform, args):
     if isinstance(tr_data, HeteroData):
@@ -105,14 +102,14 @@ def evaluate_homo(loader, inds, model, data, device, args):
         #select the seed edges from which the batch was created
         inds = inds.detach().cpu()
         batch_edge_inds = inds[batch.input_id.detach().cpu()]
-        batch_edge_ids = loader.data.edge_attr.detach().cpu()[batch_edge_inds, 0]
-        mask = torch.isin(batch.edge_attr[:, 0].detach().cpu(), batch_edge_ids)
+        batch_edge_ids = loader.data.edge_id[batch_edge_inds]
+        mask = torch.isin(batch.edge_id, batch_edge_ids)
 
         #add the seed edges that have not been sampled to the batch
-        missing = ~torch.isin(batch_edge_ids, batch.edge_attr[:, 0].detach().cpu())
+        missing = ~torch.isin(batch_edge_ids, batch.edge_id)
 
         if missing.sum() != 0 and (args.data == 'Small_J' or args.data == 'Small_Q'):
-            missing_ids = batch_edge_ids[missing].int()
+            missing_ids = batch_edge_ids[missing]
             n_ids = batch.n_id
             add_edge_index = data.edge_index[:, missing_ids].detach().clone()
             node_mapping = {value.item(): idx for idx, value in enumerate(n_ids)}
@@ -126,9 +123,6 @@ def evaluate_homo(loader, inds, model, data, device, args):
 
             mask = torch.cat((mask, torch.ones(add_y.shape[0], dtype=torch.bool)))
 
-        #remove the unique edge id from the edge features, as it's no longer needed
-        batch.edge_attr = batch.edge_attr[:, 1:]
-        
         with torch.no_grad():
             batch.to(device)
             out = model(batch.x, batch.edge_index, batch.edge_attr)
@@ -152,14 +146,14 @@ def evaluate_hetero(loader, inds, model, data, device, args):
         #select the seed edges from which the batch was created
         inds = inds.detach().cpu()
         batch_edge_inds = inds[batch['node', 'to', 'node'].input_id.detach().cpu()]
-        batch_edge_ids = loader.data['node', 'to', 'node'].edge_attr.detach().cpu()[batch_edge_inds, 0]
-        mask = torch.isin(batch['node', 'to', 'node'].edge_attr[:, 0].detach().cpu(), batch_edge_ids)
+        batch_edge_ids = loader.data['node', 'to', 'node'].edge_id[batch_edge_inds]
+        mask = torch.isin(batch['node', 'to', 'node'].edge_id, batch_edge_ids)
 
         #add the seed edges that have not been sampled to the batch
-        missing = ~torch.isin(batch_edge_ids, batch['node', 'to', 'node'].edge_attr[:, 0].detach().cpu())
+        missing = ~torch.isin(batch_edge_ids, batch['node', 'to', 'node'].edge_id)
 
         if missing.sum() != 0 and (args.data == 'Small_J' or args.data == 'Small_Q'):
-            missing_ids = batch_edge_ids[missing].int()
+            missing_ids = batch_edge_ids[missing]
             n_ids = batch['node'].n_id
             add_edge_index = data['node', 'to', 'node'].edge_index[:, missing_ids].detach().clone()
             node_mapping = {value.item(): idx for idx, value in enumerate(n_ids)}
@@ -173,10 +167,6 @@ def evaluate_hetero(loader, inds, model, data, device, args):
 
             mask = torch.cat((mask, torch.ones(add_y.shape[0], dtype=torch.bool)))
 
-        #remove the unique edge id from the edge features, as it's no longer needed
-        batch['node', 'to', 'node'].edge_attr = batch['node', 'to', 'node'].edge_attr[:, 1:]
-        batch['node', 'rev_to', 'node'].edge_attr = batch['node', 'rev_to', 'node'].edge_attr[:, 1:]
-        
         with torch.no_grad():
             batch.to(device)
             out = model(batch.x_dict, batch.edge_index_dict, batch.edge_attr_dict)
