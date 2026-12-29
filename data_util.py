@@ -37,7 +37,7 @@ def ports(edge_index, adj_list):
     for v, nbs in adj_list.items():
         if len(nbs) < 1: continue
         a = np.array(nbs)
-        a = a[a[:, -1].argsort()]
+        a = a[a[:, -1].argsort(kind='stable')]
         _, idx = np.unique(a[:,[0]],return_index=True,axis=0)
         nbs_unique = a[np.sort(idx)][:,0]
         for i, u in enumerate(nbs_unique):
@@ -53,7 +53,7 @@ def time_deltas(data, adj_edges_list):
     for v, edges in adj_edges_list.items():
         if len(edges) < 1: continue
         a = np.array(edges)
-        a = a[a[:, -1].argsort()]
+        a = a[a[:, -1].argsort(kind='stable')]
         a_tds = [0] + [a[i+1,-1] - a[i,-1] for i in range(a.shape[0]-1)]
         tds = np.hstack((a[:,0].reshape(-1,1), np.array(a_tds).reshape(-1,1)))
         for i,td in tds:
