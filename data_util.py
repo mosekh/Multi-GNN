@@ -151,10 +151,12 @@ def create_hetero_obj(x,  y,  edge_index,  edge_attr, timestamps, args):
     data['node', 'to', 'node'].edge_index = edge_index
     data['node', 'rev_to', 'node'].edge_index = edge_index.flipud()
     data['node', 'to', 'node'].edge_attr = edge_attr
-    data['node', 'rev_to', 'node'].edge_attr = edge_attr
-    if args.ports:
-        #swap the in- and outgoing port numberings for the reverse edges
-        data['node', 'rev_to', 'node'].edge_attr[:, [-1, -2]] = data['node', 'rev_to', 'node'].edge_attr[:, [-2, -1]]
+    #swap the in- and outgoing port numberings and time deltas for the reverse edges (on a copy)
+    rev_edge_attr = edge_attr.clone()
+    for k in range(int(args.ports) + int(args.tds)):
+        i = edge_attr.shape[1] - 2 * (k + 1)
+        rev_edge_attr[:, [i, i + 1]] = edge_attr[:, [i + 1, i]]
+    data['node', 'rev_to', 'node'].edge_attr = rev_edge_attr
     data['node', 'to', 'node'].y = y
     data['node', 'to', 'node'].timestamps = timestamps
     
