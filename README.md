@@ -27,6 +27,7 @@ Several changes influence the measured scores, for example because they change w
 | `upstream-original` | The original IBM version (commit `252b025`), without any changes. |
 | `upstream-original-pyg27` | The original version plus the one-line change that is needed to run it with PyTorch Geometric 2.7 and later. Use this tag to reproduce the behavior of the original code. |
 | `v1-fixed` | The original version plus all changes listed below. |
+| `v1.1` | `v1-fixed` plus license notices, this README and pinned package versions in `env.yml`. The behavior of the code is the same as in `v1-fixed`. |
 
 To work with the original and the revised version side by side:
 ```
@@ -181,7 +182,7 @@ If you use this code, please cite the original papers:
 }
 ```
 
-The figures in [Evaluation metrics](#evaluation-metrics) are taken from the following preprints:
+The figures in [Evaluation metrics](#evaluation-metrics) are taken from the following preprint:
 - C. E. M. Relvas and G. di Giovanni Bernardo. *How Much Do Foundation Models Add to Gradient Boosting on Financial Event Sequences?* [arXiv:2611.18914](https://arxiv.org/abs/2611.18914), 2026.
 
 ## License
