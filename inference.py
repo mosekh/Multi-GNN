@@ -1,3 +1,8 @@
+# This file has been modified by mosekh (December 2026).
+# Original work: IBM Multi-GNN, https://github.com/IBM-Labs/Multi-GNN (Apache License 2.0).
+# Changes (issue numbers refer to https://github.com/mosekh/Multi-GNN/issues):
+# - Repair the inference mode and report precision and recall (#15).
+
 import torch
 import pandas as pd
 from train_util import AddEgoIds, extract_param, add_arange_ids, get_loaders, evaluate_homo, evaluate_hetero
