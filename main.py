@@ -1,3 +1,8 @@
+# This file has been modified by mosekh (December 2026).
+# Original work: IBM Multi-GNN, https://github.com/IBM-Labs/Multi-GNN (Apache License 2.0).
+# Changes (issue numbers refer to https://github.com/mosekh/Multi-GNN/issues):
+# - Require --unique_name when a model is saved or loaded (#11).
+
 import time
 import logging
 from util import create_parser, set_seed, logger_setup
