@@ -1,3 +1,12 @@
+# This file has been modified by mosekh (December 2026).
+# Original work: IBM Multi-GNN, https://github.com/IBM-Labs/Multi-GNN (Apache License 2.0).
+# Changes (issue numbers refer to https://github.com/mosekh/Multi-GNN/issues):
+# - Support PyTorch Geometric 2.7 and later (#2).
+# - Use the evaluation mode during evaluation (#5).
+# - Store edge ids as integers (#7).
+# - Include all seed edges in training and evaluation (#9).
+# - Report precision, recall (#15) and f1_main (#17).
+
 import torch
 import tqdm
 from torch_geometric.transforms import BaseTransform

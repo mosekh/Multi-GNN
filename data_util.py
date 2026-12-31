@@ -1,3 +1,11 @@
+# This file has been modified by mosekh (December 2026).
+# Original work: IBM Multi-GNN, https://github.com/IBM-Labs/Multi-GNN (Apache License 2.0).
+# Changes (issue numbers refer to https://github.com/mosekh/Multi-GNN/issues):
+# - Let z_norm use the statistics of a reference dataset (#19).
+# - Define the column position of the payment format (#21).
+# - Use separate feature tensors for forward and reverse edges (#23).
+# - Use stable sorting for port numbers and time deltas (#25).
+
 import torch
 from torch_geometric.data import Data, HeteroData
 from torch_geometric.typing import OptTensor

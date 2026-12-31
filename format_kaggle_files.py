@@ -1,3 +1,8 @@
+# This file has been modified by mosekh (December 2026).
+# Original work: IBM Multi-GNN, https://github.com/IBM-Labs/Multi-GNN (Apache License 2.0).
+# Changes (issue numbers refer to https://github.com/mosekh/Multi-GNN/issues):
+# - Use fixed ids for currencies and payment formats (#27).
+
 import numpy as np
 import datatable as dt
 from datetime import datetime

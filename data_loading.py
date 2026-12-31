@@ -1,3 +1,9 @@
+# This file has been modified by mosekh (December 2026).
+# Original work: IBM Multi-GNN, https://github.com/IBM-Labs/Multi-GNN (Apache License 2.0).
+# Changes (issue numbers refer to https://github.com/mosekh/Multi-GNN/issues):
+# - Normalize all features except the timestamp with training statistics (#19).
+# - Keep the payment format as an integer for RGCN, also with port numbers and time deltas (#21).
+
 import pandas as pd
 import numpy as np
 import torch
